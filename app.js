@@ -23,6 +23,10 @@ const shortDate = new Intl.DateTimeFormat("es-ES", {
 });
 const numberFormat = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
 const patientSample = { id: "demo-patient", display_name: "Paciente de prueba", role: "patient" };
+const demoPatients = [
+  { ...patientSample, username: "paciente_demo", active: true },
+  { id: "demo-second", display_name: "Segundo paciente de prueba", username: "paciente_dos", active: true },
+];
 const therapistSample = { id: "demo-therapist", display_name: "Terapeuta de prueba", role: "therapist" };
 let token = null;
 let profile = null;
@@ -33,6 +37,9 @@ let period = 30;
 let shown = 10;
 let requestVersion = 0;
 let editVersion = 0;
+let assignedPatients = [];
+const emailDomain = "@cuentas.bienestar.invalid";
+const usernamePattern = /^[a-z0-9_]{3,32}$/;
 
 function today() {
   const local = new Date();
@@ -61,7 +68,7 @@ function loadDemoEntries() {
   }));
 }
 
-async function api(path, { method = "GET", data, authenticated = true, prefer } = {}) {
+async function api(path, { method = "GET", data, authenticated = true, prefer, accountOperation = false } = {}) {
   const headers = { apikey: config.publishableKey, Accept: "application/json" };
   if (authenticated) headers.Authorization = "Bearer " + token;
   if (data) headers["Content-Type"] = "application/json";
@@ -72,9 +79,19 @@ async function api(path, { method = "GET", data, authenticated = true, prefer } 
   if (authenticated && response.status === 401) {
     closeSession("La sesión ha caducado. Vuelve a entrar.");
   }
-  if (!response.ok) throw new Error("Error de conexión");
+  if (!response.ok) {
+    if (accountOperation) {
+      const result = await response.json().catch(() => null);
+      if (typeof result?.error === "string") throw new Error(result.error);
+    }
+    throw new Error("No se pudo completar la operación. Vuelve a intentarlo.");
+  }
   const body = await response.text();
   return body ? JSON.parse(body) : null;
+}
+
+function manageAccount(data) {
+  return api("/functions/v1/patient-admin", { method: "POST", data, accountOperation: true });
 }
 
 function rest(table, filters, options) {
@@ -89,6 +106,7 @@ function viewAccount(account) {
   profile = account;
   period = 30;
   byId("welcome").hidden = true;
+  byId("passwordSetup").hidden = true;
   byId("dashboard").hidden = false;
   byId("logout").hidden = false;
   const patient = profile.role === "patient";
@@ -111,6 +129,12 @@ function closeSession(message = "") {
   token = null;
   profile = null;
   selectedId = null;
+  assignedPatients = [];
+  byId("passwordSetup").hidden = true;
+  byId("passwordForm").reset();
+  byId("addPatientForm").reset();
+  byId("addPatient").open = false;
+  byId("patientStatus").textContent = "";
   byId("reportActions").hidden = true;
   byId("greeting").textContent = "";
   byId("patients").replaceChildren();
@@ -131,21 +155,39 @@ async function start(account) {
     await loadDay();
     return;
   }
-  byId("patients").disabled = true;
-  const version = requestVersion;
-  const patients = demo ? [patientSample] : await rest("profiles", {
-    select: "id,display_name", role: "eq.patient", order: "display_name.asc,id.asc",
+  await loadPatients();
+}
+
+async function loadPatients(preferredId) {
+  const selector = byId("patients");
+  selector.disabled = true;
+  byId("deactivatePatient").hidden = true;
+  const therapistId = profile.id;
+  const patients = demo ? demoPatients : await rest("profiles", {
+    select: "id,display_name,username,active", role: "eq.patient", order: "display_name.asc,id.asc",
   });
-  if (version !== requestVersion) return;
-  byId("patients").replaceChildren(...patients.map((patient) =>
-    new Option(patient.display_name, patient.id)));
-  byId("patients").disabled = patients.length === 0;
-  selectPatient(patients[0]?.id ?? null);
-  if (!patients.length) setStatus("Todavía no tienes pacientes asignados.");
+  if (profile?.id !== therapistId) return;
+  assignedPatients = patients;
+  selector.replaceChildren(...patients.map((patient) =>
+    new Option(patient.display_name + (patient.active ? "" : " · Acceso desactivado"), patient.id)));
+  selector.disabled = patients.length === 0;
+  if (preferredId && patients.some((patient) => patient.id === preferredId)) selector.value = preferredId;
+  selectPatient(selector.value || null);
+  updatePatientControls();
+}
+
+function updatePatientControls() {
+  const patient = assignedPatients.find((account) => account.id === selectedId);
+  byId("deactivateForm").hidden = true;
+  byId("deactivatePatient").hidden = !patient?.active;
+  byId("patientStatus").textContent = patient?.username ? "Usuario: " + patient.username : "";
+  if (!assignedPatients.length) {
+    byId("patientStatus").textContent = "Todavía no tienes pacientes asignados.";
+  }
 }
 
 async function fetchEntries(id, before) {
-  if (demo) return sampleEntries.filter((entry) => !before || entry.entry_date < before);
+  if (demo) return id === patientSample.id ? sampleEntries.filter((entry) => !before || entry.entry_date < before) : [];
   const filters = {
     select: "entry_date,level,note",
     patient_id: "eq." + id,
@@ -353,7 +395,10 @@ byId("logout").addEventListener("click", () => {
   closeSession();
 });
 byId("day").addEventListener("change", loadDay);
-byId("patients").addEventListener("change", (event) => selectPatient(event.target.value));
+byId("patients").addEventListener("change", (event) => {
+  selectPatient(event.target.value);
+  updatePatientControls();
+});
 byId("reportButton").addEventListener("click", () => {
   if (!byId("report").hidden) return toggleReport(false);
   if (selectedId) return openReport();
@@ -363,7 +408,13 @@ byId("loginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = event.submitter;
   button.disabled = true;
-  const data = { email: byId("email").value.trim(), password: byId("password").value };
+  const username = byId("username").value.trim().toLowerCase();
+  if (!usernamePattern.test(username)) {
+    button.disabled = false;
+    setStatus("Introduce un nombre de usuario válido.");
+    return;
+  }
+  const data = { email: username + emailDomain, password: byId("password").value };
   byId("password").value = "";
   setStatus("Iniciando sesión…");
   try {
@@ -372,7 +423,7 @@ byId("loginForm").addEventListener("submit", async (event) => {
     });
     token = session.access_token;
     const [account] = await rest("profiles", {
-      select: "id,display_name,role", id: "eq." + session.user.id,
+      select: "id,display_name,role,active,must_change_password", id: "eq." + session.user.id,
     });
     if (!account || !["patient", "therapist"].includes(account.role)) {
       closeSession("La cuenta todavía no tiene un perfil asignado.");
@@ -384,10 +435,114 @@ byId("loginForm").addEventListener("submit", async (event) => {
       closeSession("Esta cuenta corresponde al acceso de " + access + ". Abre su enlace para entrar.");
       return;
     }
+    if (!account.active) {
+      closeSession("El acceso de esta cuenta está desactivado.");
+      return;
+    }
     setStatus("");
+    if (account.role === "patient" && account.must_change_password) {
+      profile = account;
+      byId("welcome").hidden = true;
+      byId("passwordSetup").hidden = false;
+      byId("logout").hidden = false;
+      byId("currentPassword").focus();
+      return;
+    }
     await start(account);
   } catch {
     closeSession("No se pudo iniciar sesión. Revisa tus datos e inténtalo de nuevo.");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+byId("passwordForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (profile?.role !== "patient" || !profile.must_change_password) return;
+  const password = byId("newPassword").value;
+  if (password !== byId("confirmPassword").value) {
+    setStatus("Las contraseñas nuevas deben coincidir.");
+    return;
+  }
+  const button = event.submitter;
+  button.disabled = true;
+  try {
+    await manageAccount({ action: "change-password", password, currentPassword: byId("currentPassword").value });
+    if (token) api("/auth/v1/logout?scope=local", { method: "POST" }).catch(() => {});
+    closeSession("Contraseña guardada. Entra con tu nombre de usuario y tu nueva contraseña.");
+  } catch (error) {
+    setStatus(error.message);
+  } finally {
+    byId("passwordForm").reset();
+    button.disabled = false;
+  }
+});
+
+byId("addPatientForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (profile?.role !== "therapist") return;
+  const displayName = byId("patientName").value.trim();
+  const username = byId("patientUsername").value.trim().toLowerCase();
+  if (!displayName || !usernamePattern.test(username)) {
+    setStatus("Revisa el nombre y el usuario.");
+    return;
+  }
+  const button = event.submitter;
+  const therapistId = profile.id;
+  button.disabled = true;
+  try {
+    let created;
+    if (demo) {
+      if (demoPatients.some((patient) => patient.username === username)) {
+        throw new Error("Ese nombre de usuario ya está en uso.");
+      }
+      created = { patientId: crypto.randomUUID() };
+      demoPatients.push({ id: created.patientId, username, display_name: displayName, active: true });
+    } else {
+      created = await manageAccount({
+        action: "create", displayName, username, password: byId("temporaryPassword").value,
+      });
+    }
+    if (profile?.id !== therapistId) return;
+    byId("addPatientForm").reset();
+    byId("addPatient").open = false;
+    try {
+      await loadPatients(created.patientId);
+      setStatus("Paciente creado. Comparte con el paciente su usuario y contraseña temporal.");
+    } catch {
+      setStatus("La cuenta se creó. Vuelve a entrar para actualizar la lista de pacientes.");
+    }
+  } catch (error) {
+    setStatus(error.message);
+  } finally {
+    byId("temporaryPassword").value = "";
+    button.disabled = false;
+  }
+});
+
+byId("deactivatePatient").addEventListener("click", () => { byId("deactivateForm").hidden = false; });
+byId("cancelDeactivate").addEventListener("click", () => { byId("deactivateForm").hidden = true; });
+byId("deactivateForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (profile?.role !== "therapist") return;
+  const patient = assignedPatients.find((account) => account.id === selectedId);
+  if (!patient?.active) return;
+  const therapistId = profile.id;
+  const button = event.submitter;
+  button.disabled = true;
+  try {
+    if (demo) patient.active = false;
+    else await manageAccount({ action: "deactivate", patientId: patient.id });
+    if (profile?.id !== therapistId) return;
+    byId("deactivateForm").hidden = true;
+    try {
+      await loadPatients(patient.id);
+      setStatus("Acceso desactivado. El historial sigue disponible.");
+    } catch {
+      setStatus("Acceso desactivado. Vuelve a entrar para actualizar la lista de pacientes.");
+    }
+  } catch (error) {
+    setStatus(error.message);
   } finally {
     button.disabled = false;
   }
