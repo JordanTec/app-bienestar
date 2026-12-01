@@ -97,3 +97,10 @@ button:disabled { opacity: .6; cursor: wait; }
   .top-inner { gap: .45rem; }
   .role { font-size: .82rem; }
 }
+
+.manage-patients { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-top: 1rem; }
+.manage-patients select { min-width: min(240px, 100%); }
+#patientStatus { color: var(--muted); margin: .5rem 0; }
+#addPatient { margin-top: 1rem; }
+#addPatient summary { cursor: pointer; font-weight: 650; }
+#deactivateForm p { margin: 0; }

@@ -1,4 +1,4 @@
 window.BIENESTAR_CONFIG = {
-  supabaseUrl: "",
-  publishableKey: "",
+  "supabaseUrl": "https://whjogdavghfcggptagpg.supabase.co",
+  "publishableKey": "sb_publishable_b-hQrdCvIOnXSY58YfMhxQ_7qqGKDFM"
 };

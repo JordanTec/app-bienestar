@@ -17,8 +17,8 @@ document.body.insertAdjacentHTML("afterbegin", `
       <h1>${patient ? "Mi diario de ansiedad" : "Panel de seguimiento"}</h1>
       <p>${patient ? "Registra cómo te sientes y consulta tu evolución cuando quieras." : "Consulta el historial y la evolución de tus pacientes asignados."}</p>
       <form id="loginForm" hidden>
-        <label for="email">Correo electrónico</label>
-        <input id="email" type="email" autocomplete="username" required>
+        <label for="username">Nombre de usuario</label>
+        <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required>
         <label for="password">Contraseña</label>
         <input id="password" type="password" autocomplete="current-password" required>
         <button class="primary" type="submit">Entrar</button>
@@ -30,16 +30,58 @@ document.body.insertAdjacentHTML("afterbegin", `
         </div>
       </div>
     </section>
+    <section id="passwordSetup" class="welcome card" hidden>
+      <h1>Elige tu contraseña</h1>
+      <p>Para abrir tu diario, cambia la contraseña temporal.</p>
+      <form id="passwordForm">
+        <label for="currentPassword">Contraseña actual</label>
+        <input id="currentPassword" type="password" maxlength="72" autocomplete="current-password" required>
+        <label for="newPassword">Nueva contraseña</label>
+        <input id="newPassword" type="password" minlength="12" maxlength="72" autocomplete="new-password" required>
+        <label for="confirmPassword">Repite la contraseña</label>
+        <input id="confirmPassword" type="password" minlength="12" maxlength="72" autocomplete="new-password" required>
+        <button class="primary" type="submit">Guardar contraseña</button>
+      </form>
+    </section>
     <section id="dashboard" hidden>
       <div class="intro">
         <p id="greeting" class="eyebrow"></p>
         <h1 id="pageTitle"></h1>
         <p id="pageSubtitle"></p>
-        <div id="patientChooser" hidden>
-          <label for="patients">Paciente</label>
-          <select id="patients"></select>
-        </div>
+
       </div>
+      <section id="patientChooser" class="card journal" hidden>
+        <h2>Mis pacientes</h2>
+        <div class="manage-patients">
+          <div>
+            <label for="patients">Paciente</label>
+            <select id="patients"></select>
+          </div>
+          <button type="button" id="deactivatePatient" hidden>Desactivar acceso</button>
+        </div>
+        <p id="patientStatus" role="status"></p>
+        <form id="deactivateForm" hidden>
+          <p>Al confirmar, el paciente perderá el acceso al diario. Su historial seguirá disponible en tu panel.</p>
+          <div class="actions">
+            <button type="submit">Confirmar desactivación</button>
+            <button type="button" id="cancelDeactivate">Cancelar</button>
+          </div>
+        </form>
+        <details id="addPatient">
+          <summary>Dar de alta a un paciente</summary>
+          <form id="addPatientForm">
+            <label for="patientName">Nombre para identificar al paciente</label>
+            <input id="patientName" maxlength="120" required>
+            <label for="patientUsername">Nombre de usuario</label>
+            <input id="patientUsername" minlength="3" maxlength="32" pattern="[A-Za-z0-9_]{3,32}" autocapitalize="none" spellcheck="false" required aria-describedby="usernameHint">
+            <small id="usernameHint">De 3 a 32 letras sin tildes, números o guiones bajos.</small>
+            <label for="temporaryPassword">Contraseña temporal</label>
+            <input id="temporaryPassword" type="password" minlength="12" maxlength="72" autocomplete="new-password" required>
+            <small>Al menos 12 caracteres. El paciente la cambiará al entrar.</small>
+            <button class="primary" type="submit">Crear paciente</button>
+          </form>
+        </details>
+      </section>
       <section id="entryCard" class="card journal" hidden>
         <h2>Registro diario</h2>
         <form id="entryForm">
