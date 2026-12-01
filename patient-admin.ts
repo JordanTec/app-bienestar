@@ -11,7 +11,7 @@ const admin = createClient(url, key, {
 const usernamePattern = /^[a-z0-9_]{3,32}$/;
 const emailDomain = "@cuentas.bienestar.invalid";
 const validPassword = (value: unknown) =>
-  typeof value === "string" && value.length >= 12 && new TextEncoder().encode(value).length <= 72;
+  typeof value === "string" && value.length >= 8 && new TextEncoder().encode(value).length <= 72;
 
 Deno.serve(async (request) => {
   const headers = {
