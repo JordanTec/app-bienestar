@@ -8,11 +8,11 @@ const ready = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.supabaseUrl)
 const dayLength = 86400000;
 const batchSize = 100;
 const anxietyLevels = [
-  { face: "😌", name: "Muy baja" },
+  { face: "😄", name: "Muy baja" },
   { face: "🙂", name: "Baja" },
-  { face: "😐", name: "Moderada" },
-  { face: "😟", name: "Alta" },
-  { face: "😣", name: "Muy alta" },
+  { face: "😣", name: "Moderada" },
+  { face: "😫", name: "Alta" },
+  { face: "🤯", name: "Muy alta" },
 ];
 const maxLevel = anxietyLevels.length;
 const dateFormat = new Intl.DateTimeFormat("es-ES", {
