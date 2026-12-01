@@ -64,6 +64,19 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button:disabled { opacity: .6; cursor: wait; }
 .subtle { background: transparent; padding-inline: 8px; }
 .actions, .section-head { flex-wrap: wrap; }
+.access-links { margin-top: 1.5rem; }
+.access-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 9px 13px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 675;
+}
+.access-links a:hover { background: #e0eee4; }
 .section-head { justify-content: space-between; }
 .periods { display: flex; gap: 5px; }
 .periods button { min-height: 36px; font-size: .85rem; padding: 5px 8px; }

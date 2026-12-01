@@ -1,10 +1,10 @@
 # App Bienestar
 
-Web de seguimiento de la ansiedad con un diario de ansiedad del 1 al 5 para el paciente y un panel de lectura para el terapeuta. La demostración contiene personas y entradas ficticias. Los cambios de prueba duran mientras la pestaña permanece abierta y pasan de una vista a otra dentro de ella.
+Web de seguimiento de la ansiedad con un diario de ansiedad del 1 al 5 para el paciente y un panel de lectura para el terapeuta. La demostración contiene personas y entradas ficticias. Los cambios de prueba se conservan en la misma pestaña y se pueden consultar desde ambos accesos de esa pestaña.
 
 ## Demostración
 
-Dentro de esta carpeta, ejecuta `python3 -m http.server 8000` y abre <http://localhost:8000>. Puedes entrar como paciente, guardar una nota de prueba, cerrar la sesión y pulsar **Ver informe** en el panel del terapeuta para verla. Solo al pedir el informe se muestran el historial y el gráfico de los últimos 7, 30 o 90 días, en ambos perfiles.
+Dentro de esta carpeta, ejecuta `python3 -m http.server 8000` y abre <http://localhost:8000>. Abre **Acceso de pacientes** y guarda una nota ficticia. En la misma pestaña, abre **Acceso de terapeutas** y pulsa **Ver informe** para verla. Solo al pedir el informe se muestran el historial y el gráfico de los últimos 7, 30 o 90 días, en ambos perfiles.
 
 ## Activación del almacenamiento en línea
 
@@ -26,7 +26,7 @@ El administrador puede revocar el acceso del terapeuta eliminando la asignación
 
 ## GitHub Pages
 
-Sube `index.html`, `app.js`, `style.css`, `config.js` y `.nojekyll` a la raíz del repositorio. En **Settings → Pages**, elige **Deploy from a branch**, selecciona `main` y `/(root)`. Abre la URL que aparece al finalizar.
+Conserva las carpetas `paciente/` y `terapeuta/` al subir los archivos del sitio. En **Settings → Pages**, elige **Deploy from a branch**, selecciona `main` y `/(root)`. La portada enlaza a los accesos independientes `paciente/` y `terapeuta/`. Cada acceso comprueba que la cuenta tenga el perfil correspondiente.
 
 GitHub Pages sirve la interfaz. Las cuentas y las anotaciones residen en Supabase. Los usuarios vuelven a iniciar sesión al recargar la página o cuando caduca la sesión. La administración de usuarios se realiza actualmente desde el panel de Supabase.
 

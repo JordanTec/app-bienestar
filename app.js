@@ -44,11 +44,22 @@ function daysBefore(date, days) {
   return new Date(Date.parse(date) - days * dayLength).toISOString().slice(0, 10);
 }
 
-const sampleEntries = [2, 3, 2, 3, 4, 3, 2].map((level, index) => ({
-  entry_date: daysBefore(today(), index + 1),
-  level,
-  note: index === 0 ? "Salí a caminar al final del día." : "",
-}));
+const demoStorageKey = "bienestar-demo-entries";
+const sampleEntries = demo ? loadDemoEntries() : [];
+
+function loadDemoEntries() {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(demoStorageKey));
+    if (Array.isArray(saved)) return saved;
+  } catch {
+    // The sample data remain available when browser storage is disabled.
+  }
+  return [2, 3, 2, 3, 4, 3, 2].map((level, index) => ({
+    entry_date: daysBefore(today(), index + 1),
+    level,
+    note: index === 0 ? "Salí a caminar al final del día." : "",
+  }));
+}
 
 async function api(path, { method = "GET", data, authenticated = true, prefer } = {}) {
   const headers = { apikey: config.publishableKey, Accept: "application/json" };
@@ -335,8 +346,8 @@ for (const [index, option] of anxietyLevels.entries()) {
 byId("demoOptions").hidden = !demo;
 byId("loginForm").hidden = !ready;
 if (!demo && !ready) setStatus("La conexión con la base de datos aún no está configurada.");
-byId("demoPatient").addEventListener("click", () => start(patientSample));
-byId("demoTherapist").addEventListener("click", () => start(therapistSample));
+byId("demoEnter").addEventListener("click", () =>
+  start(portalRole === "patient" ? patientSample : therapistSample));
 byId("logout").addEventListener("click", () => {
   if (token) api("/auth/v1/logout?scope=local", { method: "POST" }).catch(() => {});
   closeSession();
@@ -365,6 +376,12 @@ byId("loginForm").addEventListener("submit", async (event) => {
     });
     if (!account || !["patient", "therapist"].includes(account.role)) {
       closeSession("La cuenta todavía no tiene un perfil asignado.");
+      return;
+    }
+    if (account.role !== portalRole) {
+      api("/auth/v1/logout?scope=local", { method: "POST" }).catch(() => {});
+      const access = account.role === "patient" ? "pacientes" : "terapeutas";
+      closeSession("Esta cuenta corresponde al acceso de " + access + ". Abre su enlace para entrar.");
       return;
     }
     setStatus("");
@@ -399,6 +416,11 @@ byId("entryForm").addEventListener("submit", async (event) => {
       if (index >= 0) sampleEntries.splice(index, 1);
       sampleEntries.push(entry);
       sampleEntries.sort((left, right) => right.entry_date.localeCompare(left.entry_date));
+      try {
+        window.sessionStorage.setItem(demoStorageKey, JSON.stringify(sampleEntries));
+      } catch {
+        // The current page can still display the demo entry without browser storage.
+      }
     } else {
       await rest("entries", { on_conflict: "patient_id,entry_date" }, {
         method: "POST", data: { ...entry, patient_id: profile.id },
