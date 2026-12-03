@@ -98,7 +98,7 @@ document.body.insertAdjacentHTML("afterbegin", `
         </form>
       </section>
       <div id="reportActions" class="report-actions" hidden>
-        <button id="reportButton" type="button" aria-expanded="false" aria-controls="report">Ver informe</button>
+        <button id="reportButton" type="button" aria-expanded="false" aria-controls="report">${patient ? "Ver informe" : "Ver historial"}</button>
       </div>
       <div id="report" hidden>
         <section class="card evolution">
