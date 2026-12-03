@@ -8,7 +8,7 @@ Dentro de esta carpeta, ejecuta `python3 -m http.server 8000` y abre <http://loc
 
 ## Informe mensual para terapeutas
 
-Selecciona un paciente, elige el mes y el año y pulsa **Preparar informe**. La vista incluye los registros de ese periodo, dos gráficos y un borrador de valoración descriptiva. Las anotaciones del paciente están disponibles para contextualizar la valoración en pantalla. El terapeuta puede editar la valoración y pulsar **Guardar PDF** para abrir la opción de guardar como PDF del navegador. La edición permanece en pantalla hasta cambiar de informe o cerrar la sesión.
+Selecciona un paciente, elige el mes y el año y pulsa **Preparar informe**. La vista incluye los registros del mes, la comparación con el mes anterior cuando hay datos, tres gráficos y una valoración editable por secciones. Las referencias a situaciones en las anotaciones sirven para orientar la revisión del terapeuta. El análisis se calcula en el navegador. El terapeuta puede editar la valoración y pulsar **Guardar PDF** para abrir la opción de guardar como PDF del navegador. La edición permanece en pantalla hasta cambiar de informe o cerrar la sesión.
 
 ## Activación del almacenamiento en línea
 
