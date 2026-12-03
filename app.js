@@ -129,6 +129,7 @@ function closeSession(message = "") {
   token = null;
   profile = null;
   selectedId = null;
+  window.monthlyReport?.setPatient(null);
   assignedPatients = [];
   byId("passwordSetup").hidden = true;
   byId("passwordForm").reset();
@@ -206,7 +207,9 @@ function toggleReport(open) {
   period = 30;
   byId("report").hidden = !open;
   const button = byId("reportButton");
-  button.textContent = open ? "Ocultar informe" : "Ver informe";
+  button.textContent = portalRole === "therapist"
+    ? (open ? "Ocultar historial" : "Ver historial")
+    : (open ? "Ocultar informe" : "Ver informe");
   button.setAttribute("aria-expanded", String(open));
   byId("history").replaceChildren();
   byId("chart").replaceChildren();
@@ -219,6 +222,7 @@ function selectPatient(id) {
   toggleReport(false);
   selectedId = id;
   byId("reportActions").hidden = !id;
+  window.monthlyReport?.setPatient(assignedPatients.find((account) => account.id === id));
 }
 
 async function openReport() {
